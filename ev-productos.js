@@ -5,8 +5,20 @@ if(window.__evProductShowcase)return;window.__evProductShowcase=true;
 var FEED='https://el-veci-productos.rayocabrera8.chatgpt.site/catalog.json',cards=[],index=0,paused=false,timer,zone,slide,caption,dots,dialog,slot,marker,active,loaded=false;
 function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
 function code(c){return c.dataset.evEditorCode||c.querySelector('.boton-agregar')?.getAttribute('onclick')?.match(/agregarPedido\(\s*['"]([^'"]+)/)?.[1]||c.querySelector('h2')?.textContent.trim()||''}
+// Owner-confirmed exclusions: preserve inventory; never offer these cards to customers.
+function hideInternalUseCards(){
+ const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+ const hidden=new Set(['MT3PIMAN','MT3P IMAN','KIT APERTURA PROFESIONAL GOSO','KIT DE APERTURA PROFESIONAL COMPLETO GOSO']);
+ document.querySelectorAll('.producto').forEach(card=>{
+  if(![code(card),card.querySelector('h2')?.textContent].some(value=>hidden.has(normalize(value))))return;
+  card.classList.add('ev-oculto-catalogo','ev-owner-hidden');
+  card.setAttribute('inert','');
+  card.setAttribute('aria-hidden','true');
+  card.querySelectorAll('.boton-agregar,input[type="number"]').forEach(control=>{control.disabled=true;});
+ });
+}
 function close(){if(active&&marker?.parentNode){marker.parentNode.insertBefore(active,marker);marker.remove()}active=null;if(dialog?.open)dialog.close();document.body.style.removeProperty('overflow')}
-function open(c){if(!c)return;close();if(!dialog){dialog=el('dialog',null,'evProductDetail');dialog.id='evPublicProduct';dialog.setAttribute('aria-label','Ficha del producto');var back=el('button','← Volver al catálogo','evProductBack');back.onclick=close;slot=el('div');dialog.append(back,slot);dialog.addEventListener('cancel',function(e){e.preventDefault();close()});document.body.append(dialog)}marker=document.createComment('ficha original');c.parentNode.insertBefore(marker,c);active=c;slot.replaceChildren(c);c.style.display='block';dialog.showModal();dialog.scrollTop=0;document.body.style.overflow='hidden';}
+function open(c){if(!c||c.matches('.ev-oculto-catalogo,.ev-owner-hidden'))return;close();if(!dialog){dialog=el('dialog',null,'evProductDetail');dialog.id='evPublicProduct';dialog.setAttribute('aria-label','Ficha del producto');var back=el('button','← Volver al catálogo','evProductBack');back.onclick=close;slot=el('div');dialog.append(back,slot);dialog.addEventListener('cancel',function(e){e.preventDefault();close()});document.body.append(dialog)}marker=document.createComment('ficha original');c.parentNode.insertBefore(marker,c);active=c;slot.replaceChildren(c);c.style.display='block';dialog.showModal();dialog.scrollTop=0;document.body.style.overflow='hidden';}
 function videoSource(c){var v=c.querySelector('video');return v?.getAttribute('src')||v?.querySelector('source')?.getAttribute('src')||v?.getAttribute('data-src')||v?.querySelector('source')?.getAttribute('data-src')||Array.from(c.querySelectorAll('a[href]')).map(a=>a.getAttribute('href')).find(s=>/\.(mp4|webm)(?:$|\?)/i.test(s))||''}
 function productGroup(c){if(c.classList.contains('ev-cat-ferreteria')||c.dataset.categoria==='ev-cat-ferreteria')return 'ferreteria';var category=c.dataset.evCategoria||c.dataset.categoria||'';if(category==='linea-automotriz'||category==='controles'||category==='espadas'||c.classList.contains('linea-automotriz'))return 'automotriz';if(category==='linea-hogar'||c.classList.contains('linea-hogar'))return 'cerradura';return 'otros'}
 const failedShowcasePhotos = new Set();
@@ -33,7 +45,7 @@ function visibleCards() {
 }
 function selectShowcase(all,bucket){var order=['ferreteria','automotriz','ferreteria','cerradura','ferreteria','automotriz'],groups=['ferreteria','automotriz','cerradura','otros'],pools={},used=new Set(),chosen=[];groups.forEach(g=>{var pool=all.filter(c=>productGroup(c)===g).sort((a,b)=>code(a).localeCompare(code(b)));var count=order.filter(x=>x===g).length||1,offset=pool.length?(bucket*count)%pool.length:0;pools[g]=pool.slice(offset).concat(pool.slice(0,offset))});function take(g){var c=pools[g].find(c=>!used.has(code(c)));if(c){used.add(code(c));chosen.push(c)}return !!c}order.forEach((g,i)=>{if(chosen.length>=6)return;if(!take(g)){var fallback=groups.slice(i%groups.length).concat(groups.slice(0,i%groups.length));fallback.some(take)}});return chosen.slice(0,6)}
 var selectionBucket=-1,showcaseStepAt=Date.now(),manualPause=false,pointerInside=false,focusInside=false,reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function refreshCards(){var bucket=Math.floor(Date.now()/(6*60*60*1000));cards=selectShowcase(visibleCards(),bucket);selectionBucket=bucket;if(index>=cards.length)index=0;if(zone){zone.hidden=!cards.length;draw()}}
+function refreshCards(){hideInternalUseCards();var bucket=Math.floor(Date.now()/(6*60*60*1000));cards=selectShowcase(visibleCards(),bucket);selectionBucket=bucket;if(index>=cards.length)index=0;if(zone){zone.hidden=!cards.length;draw()}}
 function media(card) {
  const photo = showcasePhoto(card);
  const image = el('img');
@@ -561,6 +573,8 @@ function installHardwareNavigation() {
  document.head.append(style);
 }
 function start(){
+ const exclusions=el('style');exclusions.textContent='.ev-owner-hidden{display:none!important}';document.head.append(exclusions);
+ hideInternalUseCards();
  init();
  installHardwareNavigation();
  installHardwareSharing();
