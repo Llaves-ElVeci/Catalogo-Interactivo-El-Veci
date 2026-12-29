@@ -8,7 +8,7 @@ function code(c){return c.dataset.evEditorCode||c.querySelector('.boton-agregar'
 // Owner-confirmed exclusions: preserve inventory; never offer these cards to customers.
 function hideInternalUseCards(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
- const hidden=new Set(['MT3PIMAN','MT3P IMAN','KIT APERTURA PROFESIONAL GOSO','KIT DE APERTURA PROFESIONAL COMPLETO GOSO']);
+ const hidden=new Set(['MT3PIMAN','MT3P IMAN','KIT APERTURA PROFESIONAL GOSO','KIT DE APERTURA PROFESIONAL COMPLETO GOSO','DPF 011711']);
  document.querySelectorAll('.producto').forEach(card=>{
   if(![code(card),card.querySelector('h2')?.textContent].some(value=>hidden.has(normalize(value))))return;
   card.classList.add('ev-oculto-catalogo','ev-owner-hidden');
